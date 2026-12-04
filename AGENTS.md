@@ -2416,7 +2416,7 @@ Mỗi lần có bản IPA mới: tự động đẩy mã nguồn mới + cập n
   - ĐÃ CẬP NHẬT `altstore-source.json` lên v3.0.6 — version 3.0,
     versionDate 2026-12-04T17:33:33Z, downloadURL
     `.../releases/download/v3.0.6/NVDAppleIDDownload-3.0-build6.ipa`,
-    commit (đang chờ push).
+    commit `ee57135b`. Đã kiểm chứng: raw main + link tải 302 về đúng asset.
   - Chưa kiểm chứng trên iPhone thật — cần anh test: (1) 3 nút thư viện
     (thêm nguồn, tải lại tài khoản, "Đóng" ở sheet tài khoản) viền beam có
     ôm đều toàn bộ viền không; (2) bấm lấy UDID: profile có cài được không,
