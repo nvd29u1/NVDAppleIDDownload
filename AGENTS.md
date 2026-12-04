@@ -2385,8 +2385,14 @@ Mỗi lần có bản IPA mới: tự động đẩy mã nguồn mới + cập n
   - Version: 3.0 build 6 (`CURRENT_PROJECT_VERSION` 5 → 6, chỉ trong
     `Configuration/Version.xcconfig`; `MARKETING_VERSION` giữ 3.0).
   - Đẩy: remote (push qua Git Data API, không git-push). CI "Build App" run
-    (đang chờ).
-  - IPA `deliver/NVDAppleIDDownload.ipa` (đang chờ CI).
+    47379646795 `success` (cả 2 job). Artifact iOS 52.869.643 B.
+  - SỰ CỐ xcstrings (bắt được lúc kiểm chứng IPA, chưa giao): entry chuỗi lỗi
+    mới chèn nhầm ra ngoài dict "strings" (thành key cấp cao nhất) nên bản
+    dịch vi không vào được app — IPA build từ commit đầu thiếu key này ở
+    vi.lproj. Đã sửa: entry nằm đúng trong "strings" (581 key), push lần 2
+    (commit mới, xem dưới), build lại. IPA đã ký từ artifact run đầu
+    (SHA `cdad1eff…`) BỊ HỦY, không giao.
+  - IPA `deliver/NVDAppleIDDownload.ipa` (đang chờ CI lần 2).
   - Chưa kiểm chứng trên iPhone thật — cần anh test: (1) 3 nút thư viện
     (thêm nguồn, tải lại tài khoản, "Đóng" ở sheet tài khoản) viền beam có
     ôm đều toàn bộ viền không; (2) bấm lấy UDID: profile có cài được không,
