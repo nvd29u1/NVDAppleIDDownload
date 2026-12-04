@@ -2223,3 +2223,67 @@ NVD theme: plum accent color (`AccentColor`), plum gradient welcome screen with 
 
 ## Quy tắc giao bản (anh dặn 27/11, áp dụng mọi dự án IPA)
 Mỗi lần có bản IPA mới: tự động đẩy mã nguồn mới + cập nhật Release lên repo GitHub của dự án đó (bản mới nhất, giữ 3 bản gần nhất kèm mã nguồn gốc theo tag), không cần hỏi lại. Áp dụng cho 4 repo còn lại: NVDAppleIDDownload, NVD-Files, NVD-1506, NVD-AirCard. (Repo SayoSign/NVDsign đã xóa 27/11 theo ý anh — chức năng ký đã gộp vào app này; mã nguồn + IPA 1.4/1.3/1.2 giữ ở ~/workspace/sayosign-check/.)
+
+### 7. Build 3.0 build 4 — SỬA VIỀN SÁNG NÚT TRÒN + HIỆU ỨNG SIRI + KÍNH NVD
+  (anh chốt 19:19 4/12. Chưa kiểm chứng trên iPhone thật.)
+  - BorderBeam nút tròn: audit toàn bộ call site `nvdBorderBeam` (76 điểm).
+    Đúng hình đã có: PrimaryButtonStyle bo 13 → `.rounded(13)`,
+    SmallButtonStyle bo 9 → `.rounded(9)`, chip Capsule → `.capsule`,
+    card `.glassy()` bo 20 → `.rounded(20)`, logo lợn bo 15 → `.rounded(15)`,
+    icon app 66×0.225 ≈ 15 → `.rounded(15)`, nút chữ thường `.rounded(10)`.
+    SAI đã sửa (3 nút icon-only không có nền buttonStyle nên viền vuông
+    bao quanh icon tròn): SignSourcesView.swift:51 nút plus,
+    SignAppleID.swift:1146 nút reload, SignCertificatesView.swift:70 nút
+    refresh — cả 3 đổi sang `.circle`, kèm nền kính tròn `.nvdGlass(...,
+    shape: Circle())` để nút đọc đúng là nút kính tròn.
+  - Hiệu ứng Siri iOS 27: copy từ WillSuo-Github/Siri27SiriAnimation (MIT,
+    Copyright 2026 Will Suo) — `Extension/Siri/SiriShaders.metal` (297 dòng
+    gốc + header ghi công) + `SiriMetalView.swift` (2 chế độ Wave + Fluid
+    Dots, chỉ vẽ, không mạng/quyền/dữ liệu; KHÔNG copy AGENTS.md của repo
+    gốc). Chỉnh nhỏ: renderer khởi tạo failable thay vì fatalError (Metal
+    không có thì hiện dải màu tĩnh, không văng app), dừng animation khi bật
+    Giảm chuyển động. Đặt ở mục Giới thiệu trong Cài đặt chính
+    (`SiriWaveBanner`, Wave, cao 110) ngay dưới hàng logo, kèm dòng ghi công
+    + link repo trong About. Ghi công thêm ở LICENSES.md (nguồn thứ 4, MIT).
+  - Kính NVD (`Extension/NVDGlass.swift` — `nvdGlass(tint:shape:)` +
+    `nvdGlassTabBar()`): iOS 26+ dùng glassEffect native, iOS 16–25
+    fallback blur + tint + viền sáng + bóng — đúng công thức fallback của
+    LiquidGlassKit. KHÔNG link gói LiquidGlassKit qua SPM: gói v2.1.0 khai
+    báo nền tảng tối thiểu iOS 17 (`Package.swift` platforms `.iOS(.v17)`,
+    đã kiểm tra lại ngày 4/12, license MIT đúng như đã chốt), còn app giữ
+    mức hỗ trợ iOS 16.0 (2.0 build 17) nên link vào sẽ hỏng build iOS.
+    Helper này tái hiện đúng hành vi 2 đường mà không cần dependency ngoài;
+    nếu mức tối thiểu lên iOS 17 thì có thể thay bằng gói gốc. Áp dụng:
+    `glassy()` cũ viết lại trên `nvdGlass` (giữ mặc định tint mận + bo 20,
+    3 điểm dùng sẵn không đổi hành vi), tab bar cả 2 biến thể MainView
+    (iOS 26+ giữ tab bar kính native, dưới đó nền ultraThinMaterial), 3 nút
+    tròn trên (nền kính tròn). Chuỗi UI mới chỉ có dòng ghi công Siri
+    (tiếng Việt trung tính, không xưng hô).
+  - Version: 3.0 build 4 (`CURRENT_PROJECT_VERSION` 3 → 4, chỉ trong
+    `Version.xcconfig`; `MARKETING_VERSION` giữ 3.0).
+  - Đẩy: remote `8fd1dc10` (push qua Git Data API, không git-push; kèm cả
+    ghi chú Release v3.0.3 + quy tắc giao bản trong AGENTS.md chưa commit từ
+    trước). CI "Build App" run 47334400624 `success` cả 2 job.
+  - Artifact iOS 53.178.462 byte — tải bằng redirect-capture. Ký ad-hoc
+    bằng zsign `-a -z 9`.
+  - IPA `deliver/NVDAppleIDDownload.ipa` (53.403.418 byte, SHA256
+    `c09e3d73d58818a01ce641f8e9a27324a094a1e229ca87acbef5a320ecfc7299`):
+    kiểm chứng 3.0 build 4, bundle `com.NVD.appleiddownload`, min iOS 16.0,
+    iPhone+iPad, 0 file .part, superblob hợp lệ, framework CydiaSubstrate đã
+    embed, `default.metallib` có đủ `siriWaveFragment` + `siriFluidDotsFragment`
+    + `siriFullscreenVertex`, binary có `SiriWaveBanner` (2 hit),
+    `SiriMetalView` (2), `nvdGlass` (1), `Siri27SiriAnimation` (1),
+    `Will Suo` (1), `Hiệu ứng Siri` (1), đủ nhãn 7 tab. Build 3 giữ lại ở
+    `deliver/NVDAppleIDDownload-3.0-build3-backup.ipa` (SHA256 `d4fb0cfe…`
+    khớp bản đã giao); build 2 `fdb6a760…` khớp.
+  - Release v3.0.4 (tag v3.0.4 → 8fd1dc10):
+    https://github.com/nvd29u1/NVDAppleIDDownload/releases/tag/v3.0.4 —
+    đủ 3 asset đúng giới hạn 3 bản: build4 (53.403.418 B, id 832155417),
+    build3 (53.355.238 B, id 832155988), build2 (53.354.535 B, id 832157231).
+  - Chưa kiểm chứng trên iPhone thật — cần anh test: (1) mở Cài đặt chính,
+    xem banner Siri ở mục Giới thiệu có chạy mượt không; (2) 3 nút tròn
+    (thêm nguồn, reload tài khoản, refresh chứng chỉ) xem viền sáng còn
+    vuông không; (3) tab bar + card kính trên iOS 27 có hiện đúng không.
+  - Mở: `altstore-source.json` vẫn trỏ v2.0.8 từ build 8 (không cập nhật
+    qua các bản 9–3.0.3); cập nhật lên v3.0.4 cần chốt lại mẫu tên asset
+    trong URL — chưa làm trong bản này.
