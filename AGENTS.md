@@ -2384,15 +2384,39 @@ Mỗi lần có bản IPA mới: tự động đẩy mã nguồn mới + cập n
     lần bấm đầu sẽ hiện hướng dẫn thay vì cài được ngay.
   - Version: 3.0 build 6 (`CURRENT_PROJECT_VERSION` 5 → 6, chỉ trong
     `Configuration/Version.xcconfig`; `MARKETING_VERSION` giữ 3.0).
-  - Đẩy: remote (push qua Git Data API, không git-push). CI "Build App" run
-    47379646795 `success` (cả 2 job). Artifact iOS 52.869.643 B.
+  - Đẩy: 2 lần qua Git Data API, không git-push. Lần 1 commit `d22da23a`
+    (base `c543e4a3`): CI "Build App" run 47379646795 `success` cả 2 job,
+    artifact iOS 52.869.643 B. Lần 2 commit `f1e8ca1e` (chỉ sửa entry
+    xcstrings + ghi chú này): CI run 47385348528 `success` cả 2 job,
+    artifact iOS 52.869.777 B.
   - SỰ CỐ xcstrings (bắt được lúc kiểm chứng IPA, chưa giao): entry chuỗi lỗi
     mới chèn nhầm ra ngoài dict "strings" (thành key cấp cao nhất) nên bản
     dịch vi không vào được app — IPA build từ commit đầu thiếu key này ở
-    vi.lproj. Đã sửa: entry nằm đúng trong "strings" (581 key), push lần 2
-    (commit mới, xem dưới), build lại. IPA đã ký từ artifact run đầu
-    (SHA `cdad1eff…`) BỊ HỦY, không giao.
-  - IPA `deliver/NVDAppleIDDownload.ipa` (đang chờ CI lần 2).
+    vi.lproj (kiểm chứng thấy vi.lproj có 579 key, thiếu key mới). Đã sửa:
+    entry nằm đúng trong "strings" (581 key), push lần 2, build lại. IPA đã
+    ký từ artifact run đầu (53.411.474 B, SHA `cdad1eff…`) BỊ HỦY, không giao.
+  - IPA `deliver/NVDAppleIDDownload.ipa` (53.411.561 byte, SHA256
+    `3864b96d2019a391a1f1cc46bc828b00e97a5457685f2fe761b973ad9fe9f184`):
+    kiểm chứng 3.0 build 6, bundle `com.NVD.appleiddownload`, min iOS
+    16.0, iPhone+iPad, 0 file .part, superblob hợp lệ (slot 0+2),
+    framework CydiaSubstrate đã embed, `default.metallib` có đủ
+    `siriWaveFragment` + `siriFluidDotsFragment` + `siriFullscreenVertex` +
+    `borderBeam`, binary có `SiriWaveBanner` (0 hit — banner vẫn gỡ),
+    `SiriMetalView` (44), `nvdGlass` (184), chuỗi lỗi UDID mới (1 hit),
+    `udid.mobileconfig` (1 hit), key vi mới trong vi.lproj (580 key, đúng
+    câu tiếng Việt). Build 5 giữ lại ở
+    `deliver/NVDAppleIDDownload-3.0-build5-backup.ipa` (SHA256 `0ef35553…`
+    khớp bản đã giao, kiểm chứng trước khi sao lưu).
+  - Release v3.0.6 (tag v3.0.6 → f1e8ca1e, id 469495024):
+    https://github.com/nvd29u1/NVDAppleIDDownload/releases/tag/v3.0.6 —
+    đủ 3 asset đúng giới hạn 3 bản: build6 (53.411.561 B, id 833226216),
+    build5 (53.404.084 B, id 833227304), build4 (53.403.418 B,
+    id 833227979). Asset build 3 đã gỡ khỏi Release v3.0.5 (chỉ còn
+    build4 + build5 ở đó).
+  - ĐÃ CẬP NHẬT `altstore-source.json` lên v3.0.6 — version 3.0,
+    versionDate 2026-12-04T17:33:33Z, downloadURL
+    `.../releases/download/v3.0.6/NVDAppleIDDownload-3.0-build6.ipa`,
+    commit (đang chờ push).
   - Chưa kiểm chứng trên iPhone thật — cần anh test: (1) 3 nút thư viện
     (thêm nguồn, tải lại tài khoản, "Đóng" ở sheet tài khoản) viền beam có
     ôm đều toàn bộ viền không; (2) bấm lấy UDID: profile có cài được không,
