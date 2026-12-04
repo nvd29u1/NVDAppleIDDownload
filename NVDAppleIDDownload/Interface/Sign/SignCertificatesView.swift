@@ -67,7 +67,8 @@ struct CertificatesView: View {
                     } label: {
                         if checking { ProgressView() } else { Image(systemName: "arrow.clockwise") }
                     }
-                    .nvdBorderBeam(shape: .rounded(10))
+                    .nvdGlass(tint: .clear, shape: Circle())
+                    .nvdBorderBeam(shape: .circle)
                 }
             }
             .sheet(isPresented: $adding) { ImportCertificateView(prefillP12: nil, prefillProfile: nil).environmentObject(state) }

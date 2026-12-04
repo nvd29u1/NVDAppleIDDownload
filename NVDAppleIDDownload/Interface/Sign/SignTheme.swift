@@ -134,16 +134,11 @@ struct ShareSheet: UIViewControllerRepresentable {
 }
 
 extension View {
+    // Card kính: dùng chung helper nvdGlass (Extension/NVDGlass.swift) —
+    // native trên iOS 26+, fallback blur + tint + viền sáng dưới đó.
+    // Giữ đúng mặc định cũ: tint mận nhạt, bo góc 20.
     @ViewBuilder func glassy() -> some View {
-        #if compiler(>=6.2)
-        if #available(iOS 26.0, *) {
-            self.glassEffect(.regular.tint(SignTheme.coral.opacity(0.15)), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        } else {
-            self.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        }
-        #else
-        self.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        #endif
+        self.nvdGlass(tint: SignTheme.coral.opacity(0.15), shape: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }
 

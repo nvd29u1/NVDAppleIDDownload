@@ -1,6 +1,6 @@
 # Giấy phép (Licenses)
 
-App này trộn code từ 3 nguồn, mỗi phần giữ giấy phép gốc của nó (anh Dũng chốt
+App này trộn code từ 4 nguồn, mỗi phần giữ giấy phép gốc của nó (anh Dũng chốt
 trộn giấy phép 23:24 25/11/2026 — "giờ cho lẫn lộn luôn đi").
 
 ## 1. MIT — Asspp gốc (Lakr233 / Lakr Aream)
@@ -42,6 +42,15 @@ trộn giấy phép 23:24 25/11/2026 — "giờ cho lẫn lộn luôn đi").
 - **File giấy phép:** [`LICENSE-iPadn-GPL-2.0`](./LICENSE-iPadn-GPL-2.0)
   (bản text GPL-2.0 từ repo iPadn; "or later" theo tuyên bố trong README iPadn).
 
+## 4. MIT — Hiệu ứng Siri iOS 27 (Will Suo), banner ở mục Giới thiệu
+- **Phần code:** hiệu ứng Siri Wave / Fluid Dots vẽ bằng Metal —
+  `NVDAppleIDDownload/Extension/Siri/` (`SiriMetalView.swift`,
+  `SiriShaders.metal`), chỉ vẽ, không mạng/quyền/dữ liệu. File Swift đã
+  chỉnh nhỏ: khởi tạo renderer trả nil thay vì dừng app khi Metal không
+  có, và dừng animation khi bật Giảm chuyển động.
+- **Nguồn:** https://github.com/WillSuo-Github/Siri27SiriAnimation
+- **File giấy phép:** MIT, xem header ở đầu 2 file trên (Copyright (c) 2026 Will Suo).
+
 ### Lưu ý về SAPRuntime
 - Theo `NVDAppleIDDownload/SAPRuntime/PROVENANCE.json` (gốc iPadn):
   `sap.wasm`, `unicorn_x86.js`, `wasm_exec.js`, `libCoreADI.so`,
@@ -64,3 +73,4 @@ trộn giấy phép 23:24 25/11/2026 — "giờ cho lẫn lộn luôn đi").
 | App gốc (tìm/tải/cài IPA, backend store) | Asspp — Lakr233 | MIT |
 | Ký IPA | SayoSign — murk-sus | GPL-3.0 |
 | Đăng nhập (SAP + request authenticate) + lõi cửa hàng (Đã mua, Commerce, tải) | iPadn — mengangs | GPL-2.0-or-later |
+| Hiệu ứng Siri iOS 27 (banner mục Giới thiệu) | Siri27SiriAnimation — Will Suo | MIT |

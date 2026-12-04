@@ -319,6 +319,11 @@ struct SettingView: View {
                     }
                 }
                 .padding(.vertical, 6)
+                // Hiệu ứng Siri iOS 27 (3.0 build 4): banner trang nhã
+                // ngay dưới logo ở mục Giới thiệu.
+                #if os(iOS)
+                SiriWaveBanner()
+                #endif
                 VStack(alignment: .leading, spacing: 8) {
                     Text("1. Đăng nhập tài khoản Apple ID ở tab Tài khoản.")
                     Text("2. Thêm lượt tải theo tên app hoặc Bundle ID ở tab Lượt tải.")
@@ -329,7 +334,7 @@ struct SettingView: View {
                 Text("The App Store API can be unstable. Retry if an error occurs.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                Text("Dựa trên Asspp của Lakr233 (MIT). Tính năng ký dùng mã nguồn mở theo giấy phép GPL-3.0, xem chi tiết trong LICENSES.md trên GitHub. Hiệu ứng viền sáng BorderBeam của ismnoiet (MIT).")
+                Text("Dựa trên Asspp của Lakr233 (MIT). Tính năng ký dùng mã nguồn mở theo giấy phép GPL-3.0, xem chi tiết trong LICENSES.md trên GitHub. Hiệu ứng viền sáng BorderBeam của ismnoiet (MIT). Hiệu ứng Siri của Will Suo (MIT).")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 // Chuyển từ mục Giới thiệu cũ ở Cài đặt Ký IPA (bỏ ở
@@ -342,6 +347,9 @@ struct SettingView: View {
                 }
                 Link(destination: URL(string: "https://github.com/ismnoiet/border-beam-ios")!) {
                     Label("BorderBeam", systemImage: "sun.max")
+                }
+                Link(destination: URL(string: "https://github.com/WillSuo-Github/Siri27SiriAnimation")!) {
+                    Label("Siri27SiriAnimation", systemImage: "waveform")
                 }
                 // Đợt 5, build 17: khoảng iOS hỗ trợ + tích xanh. Đầu
                 // dưới lấy từ MinimumOSVersion của binary (đổi min ở

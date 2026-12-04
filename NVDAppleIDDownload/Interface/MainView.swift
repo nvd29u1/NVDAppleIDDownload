@@ -252,6 +252,7 @@ struct MainView: View {
                     .tabItem { Label("Settings", systemImage: "gear") }
                     .tag(MainTab.settings)
             }
+            .nvdGlassTabBar()
         }
     }
 
@@ -271,6 +272,7 @@ struct MainView: View {
                 Tab("Đang theo dõi", systemImage: "eye", value: .watchlist) { WatchlistView() }
                 Tab("Settings", systemImage: "gear", value: .settings) { SettingView() }
             }
+            .nvdGlassTabBar()
             .neverMinimizeTab()
             .sidebarAdaptableTabView()
         }

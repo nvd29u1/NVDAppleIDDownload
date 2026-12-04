@@ -1143,7 +1143,7 @@ struct AppleAccountView: View {
                 ToolbarItem(placement: .cancellationAction) { Button(L("Close")) { dismiss() }.nvdBorderBeam(shape: .rounded(10)) }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     if loading { ProgressView() } else {
-                        Button { Task { await reload() } } label: { Image(systemName: "arrow.clockwise") }.nvdBorderBeam(shape: .rounded(10))
+                        Button { Task { await reload() } } label: { Image(systemName: "arrow.clockwise") }.nvdGlass(tint: .clear, shape: Circle()).nvdBorderBeam(shape: .circle)
                     }
                 }
             }
