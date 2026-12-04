@@ -146,17 +146,23 @@ public extension View {
     /// itself lives inside the `#available` branch, per platform.
     /// App deployment target is iOS 17.0 / macOS 15.0, so the guard is
     /// belt-and-braces — it keeps the code correct if the target is ever lowered.
+    /// Shape must match the real outline of the view (`.circle` for a round
+    /// button, `.capsule` for a pill, `.rounded(r)` with the view's real
+    /// corner radius) — a beam drawn with the wrong shape floats off the edge.
+    /// Small controls (round icon buttons, toolbar pills) use `.small`: a
+    /// longer, tighter comet that hugs the edge. The wide `.large` comet on a
+    /// small control only shows its bright head on one edge at a time.
     @ViewBuilder
-    func nvdBorderBeam(shape: BeamShape = .rounded(20)) -> some View {
+    func nvdBorderBeam(shape: BeamShape = .rounded(20), style: BeamStyle = .large) -> some View {
         #if os(iOS)
         if #available(iOS 17, *) {
-            self.borderBeam(shape: shape, style: .large, colors: BeamPalette.plum)
+            self.borderBeam(shape: shape, style: style, colors: BeamPalette.plum)
         } else {
             self
         }
         #elseif os(macOS)
         if #available(macOS 14, *) {
-            self.borderBeam(shape: shape, style: .large, colors: BeamPalette.plum)
+            self.borderBeam(shape: shape, style: style, colors: BeamPalette.plum)
         } else {
             self
         }

@@ -48,7 +48,7 @@ struct SourcesView: View {
             .refreshable { await state.refreshSources() }
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button { adding = true } label: { Image(systemName: "plus.circle.fill").font(.title2).symbolRenderingMode(.hierarchical) }.nvdGlass(tint: .clear, shape: Circle()).nvdBorderBeam(shape: .circle)
+                    Button { adding = true } label: { Image(systemName: "plus.circle.fill").font(.title2).symbolRenderingMode(.hierarchical) }.nvdGlass(tint: .clear, shape: Circle()).nvdBorderBeam(shape: .circle, style: .small)
                 }
             }
             .alert(L("Add source"), isPresented: $adding) {

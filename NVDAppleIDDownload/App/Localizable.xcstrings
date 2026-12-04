@@ -10603,5 +10603,21 @@
       }
     }
   },
+    "Local certificate is not trusted yet. Open Local installer setup to install and trust the certificate, then try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local certificate is not trusted yet. Open Local installer setup to install and trust the certificate, then try again."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa tin cậy chứng chỉ cục bộ. Mở Thiết lập trình cài đặt cục bộ để cài đặt và tin cậy chứng chỉ, rồi thử lại."
+          }
+        }
+      }
+    },
   "version": "1.1"
 }

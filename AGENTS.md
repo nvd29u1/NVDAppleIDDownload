@@ -2314,4 +2314,82 @@ Mỗi lần có bản IPA mới: tự động đẩy mã nguồn mới + cập n
     kính, mọi chức năng khác. KHÔNG cập nhật altstore-source.json đợt này.
   - Version: 3.0 build 5 (`CURRENT_PROJECT_VERSION` 4 → 5, chỉ trong
     `Configuration/Version.xcconfig`; `MARKETING_VERSION` giữ 3.0).
-  - (Kết quả CI/IPA/Release ghi tiếp sau khi chạy xong.)
+  - Đẩy: remote `db03fc7f` (push qua Git Data API, không git-push).
+    CI "Build App" run 47344862995 `success` cả 2 job (~17 phút; lưu ý:
+    dispatch tay trả 422 vì workflow không có trigger workflow_dispatch
+    — push lên main tự kích hoạt run, không cần dispatch).
+  - Artifact iOS 52.861.520 byte — tải bằng redirect-capture. Ký ad-hoc
+    bằng zsign `-a -z 9` (lần ký đầu lỗi vì /tmp đầy 104M còn trống —
+    đã xoá các thư mục check cũ /tmp/verify-* /tmp/v2* /tmp/nvdverify-*
+    rồi ký lại thành công; lần sau kiểm tra `df /tmp` trước).
+  - IPA `deliver/NVDAppleIDDownload.ipa` (53.404.084 byte, SHA256
+    `0ef3555351b6e191dd4ab1e9e3e16be61a8565fc37eceed332a00548480a1d51`):
+    kiểm chứng 3.0 build 5, bundle `com.NVD.appleiddownload`, min iOS
+    16.0, iPhone+iPad, 0 file .part, superblob hợp lệ (magic 0xfade0cc0,
+    slot 0+2; CydiaSubstrate riêng slot 0+2+5), framework CydiaSubstrate
+    đã embed, `default.metallib` có đủ `siriWaveFragment` +
+    `siriFluidDotsFragment` + `siriFullscreenVertex`, binary có
+    `SiriWaveBanner` (0 hit — banner đã gỡ hẳn), `SiriMetalView` (44),
+    `nvdGlass` (183), `Siri27SiriAnimation` (2), `Will Suo` (1),
+    "Hiệu ứng Siri" (1 — credit chữ còn đủ), đủ nhãn 7 tab. Build 4 giữ
+    lại ở `deliver/NVDAppleIDDownload-3.0-build4-backup.ipa` (SHA256
+    `c09e3d73…` khớp bản đã giao); build 3 `d4fb0cfe…` khớp.
+  - Release v3.0.5 (tag v3.0.5 → db03fc7f):
+    https://github.com/nvd29u1/NVDAppleIDDownload/releases/tag/v3.0.5 —
+    đủ 3 asset đúng giới hạn 3 bản: build5 (53.404.084 B, id 832376346),
+    build4 (53.403.418 B, id 832378925), build3 (53.355.238 B,
+    id 832380937). ĐÃ CẬP NHẬT 4/12 21:32 (theo chốt của anh): `altstore-source.json` lên v3.0.5 — version 3.0, versionDate 2026-12-04T13:51:59Z, downloadURL `.../releases/download/v3.0.5/NVDAppleIDDownload-3.0-build5.ipa`, commit `c543e4a3`. Đã kiểm chứng: raw main + link tải 302 về đúng asset.
+  - Chưa kiểm chứng trên iPhone thật — cần anh test: (1) mở Cài đặt
+    chính, mục Giới thiệu đã mất hẳn banner Siri 110pt, chỉ còn logo +
+    chữ + link ghi công; (2) tải 1 app ở tab Lượt tải, xem thanh tiến
+    độ lúc đang tải có phải nền sóng Siri chạy không, số % có đọc được
+    không, tải xong thanh có về dạng tĩnh cũ không; (3) 3 nút tròn
+    (thêm nguồn, reload tài khoản, refresh chứng chỉ) viền sáng vẫn
+    tròn, tab bar + card kính không đổi.
+
+### 9. Build 3.0 build 6 — SỬA VIỀN BEAM 3 NÚT THƯ VIỆN KÝ IPA + UDID QUA HTTPS
+  (Anh test build 5 trên máy thật iPhone 15 Pro iOS 27, báo 23:27–23:33 4/12.)
+  - VIỆC 1 — Viền beam sai ở 3 nút thư viện ký IPA. Nguyên nhân thật:
+    helper `nvdBorderBeam` (BeamConfiguration.swift) ép cứng `style: .large`
+    (comet ngắn 36% chu vi + glow rộng 20pt) — trên nút nhỏ chỉ thấy đầu
+    sáng của comet đậu ở một cạnh, còn lại chìm (đuôi mận tối trên nền tối);
+    nút "Đóng" còn sai hình dạng: `.rounded(10)` trong khi nút là pill.
+    Cách sửa (đúng kiểu NVD 1506 tab Nguồn — DesignSystem.swift:87 dùng
+    `.nvdBorderBeam(shape: .circle, style: .small)` cho nút tròn nhỏ,
+    ScanCoordinator.swift:178 dùng `.capsule` cho pill): port tham số
+    `style: BeamStyle = .large` vào `nvdBorderBeam` + ghi chú "shape phải
+    khớp viền thật"; nút "+" (SignSourcesView:51) và nút tải lại
+    (SignAppleID:1146) → `.nvdBorderBeam(shape: .circle, style: .small)`;
+    nút "Đóng" ở sheet tài khoản Apple ID (SignAppleID:1143, cùng toolbar
+    với nút tải lại) → `.nvdBorderBeam(shape: .capsule, style: .small)`.
+    KHÔNG đụng nút "Đóng" ở sheet đăng nhập (SignAppleID:895), nút "Đóng"
+    ở SignPairing:228, nút tròn refresh chứng chỉ (SignCertificatesView:70).
+  - VIỆC 2 — Không lấy được UDID ("Cài đặt hồ sơ thất bại — lỗi không xác
+    định"). Nguyên nhân thật: callback Profile Service trong profile là
+    `http://127.0.0.1:<cổng>/udid/receive` (SignInstaller.swift `udidProfile`
+    gọi với `httpBase`, `detectUDID()` chỉ chạy `startPlain`). iOS chỉ
+    POST device attributes về URL HTTPS — URL HTTP khiến bước cài profile
+    thất bại với lỗi chung chung. Cấu trúc profile KHÔNG sai (dạng
+    PayloadContent dict + PayloadType "Profile Service" ở cấp ngoài cùng là đúng chuẩn
+    Profile Service của Apple, giống udid.tech); profile chưa ký vẫn cài
+    được (chỉ hiện "Not Verified"). Cách sửa: `/udid.mobileconfig` sinh
+    profile với `httpsBase`, redirect `/udid/receive` → `httpsBase/udid/done`;
+    `detectUDID()` chạy `server.start(port:)` (đủ TLS listener với identity
+    LocalCA) rồi kiểm tra tin cậy tối đa 3 lần (`SignInstaller.trusted`,
+    cùng kiểu kiểm tra như luồng cài app local) mới mở profile; chưa tin
+    cậy thì báo lỗi trong app, chỉ tới Thiết lập trình cài đặt cục bộ (chuỗi
+    mới trong Localizable.xcstrings, có bản dịch vi), thay vì để iOS báo lỗi
+    chung. Điều kiện tiên quyết: chứng chỉ LocalCA đã cài + bật tin cậy đầy
+    đủ (bước một lần của trình cài đặt cục bộ) — nếu chưa làm bước đó thì
+    lần bấm đầu sẽ hiện hướng dẫn thay vì cài được ngay.
+  - Version: 3.0 build 6 (`CURRENT_PROJECT_VERSION` 5 → 6, chỉ trong
+    `Configuration/Version.xcconfig`; `MARKETING_VERSION` giữ 3.0).
+  - Đẩy: remote (push qua Git Data API, không git-push). CI "Build App" run
+    (đang chờ).
+  - IPA `deliver/NVDAppleIDDownload.ipa` (đang chờ CI).
+  - Chưa kiểm chứng trên iPhone thật — cần anh test: (1) 3 nút thư viện
+    (thêm nguồn, tải lại tài khoản, "Đóng" ở sheet tài khoản) viền beam có
+    ôm đều toàn bộ viền không; (2) bấm lấy UDID: profile có cài được không,
+    UDID có tự trả về app và hiện trong ô UDID không (lưu ý: máy phải cài +
+    tin cậy chứng chỉ LocalCA trước, xem mục Cài đặt → Thiết lập trình cài
+    đặt cục bộ).

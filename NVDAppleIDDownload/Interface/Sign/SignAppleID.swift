@@ -922,17 +922,32 @@ struct AppleIDView: View {
         await finish(team: team)
     }
 
-    /// Like udid.tech, but served by NVDAppleIDDownload itself on 127.0.0.1: iOS installs nothing, it
+    /// Like udid.tech, but served by NVDAppleIDDownload itself on this iPhone: iOS installs nothing, it
     /// posts this iPhone's UDID back to the app's server, which hands it to the app.
+    /// The Profile Service URL must be HTTPS, so this starts the full server (TLS listener with the
+    /// LocalCA identity) and only opens the profile once the local certificate is trusted
+    /// system-wide — otherwise iOS refuses the install with a generic error. Trust is the same
+    /// one-time Local installer setup as on-device installs.
     func detectUDID() {
         let server = InstallServer.shared
-        do { try server.startPlain(port: state.settings.serverPort) } catch {
+        do { try server.start(port: state.settings.serverPort) } catch {
             self.error = error.localizedDescription
             return
         }
         server.keepAlive(true)
         DispatchQueue.main.asyncAfter(deadline: .now() + 300) { server.keepAlive(false) }
-        if let u = URL(string: "\(server.httpBase)/udid.mobileconfig") { Task { @MainActor in _ = await UIApplication.shared.open(u) } }
+        Task { @MainActor in
+            var trusted = false
+            for _ in 0..<3 {
+                if await SignInstaller.trusted(port: state.settings.serverPort) { trusted = true; break }
+                try? await Task.sleep(nanoseconds: 500_000_000)
+            }
+            if trusted {
+                if let u = URL(string: "\(server.httpsBase)/udid.mobileconfig") { _ = await UIApplication.shared.open(u) }
+            } else {
+                self.error = L("Local certificate is not trusted yet. Open Local installer setup to install and trust the certificate, then try again.")
+            }
+        }
     }
 
     func start() async {
@@ -1140,10 +1155,10 @@ struct AppleAccountView: View {
             .navigationTitle(L("Apple ID account"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(L("Close")) { dismiss() }.nvdBorderBeam(shape: .rounded(10)) }
+                ToolbarItem(placement: .cancellationAction) { Button(L("Close")) { dismiss() }.nvdBorderBeam(shape: .capsule, style: .small) }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     if loading { ProgressView() } else {
-                        Button { Task { await reload() } } label: { Image(systemName: "arrow.clockwise") }.nvdGlass(tint: .clear, shape: Circle()).nvdBorderBeam(shape: .circle)
+                        Button { Task { await reload() } } label: { Image(systemName: "arrow.clockwise") }.nvdGlass(tint: .clear, shape: Circle()).nvdBorderBeam(shape: .circle, style: .small)
                     }
                 }
             }
