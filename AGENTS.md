@@ -2284,6 +2284,34 @@ Mỗi lần có bản IPA mới: tự động đẩy mã nguồn mới + cập n
     xem banner Siri ở mục Giới thiệu có chạy mượt không; (2) 3 nút tròn
     (thêm nguồn, reload tài khoản, refresh chứng chỉ) xem viền sáng còn
     vuông không; (3) tab bar + card kính trên iOS 27 có hiện đúng không.
-  - Mở: `altstore-source.json` vẫn trỏ v2.0.8 từ build 8 (không cập nhật
-    qua các bản 9–3.0.3); cập nhật lên v3.0.4 cần chốt lại mẫu tên asset
-    trong URL — chưa làm trong bản này.
+  - ĐÃ CẬP NHẬT 4/12 (theo chốt của anh): `altstore-source.json` lên v3.0.4 — version 3.0, versionDate 2026-12-04T12:51:54Z, downloadURL `.../releases/download/v3.0.4/NVDAppleIDDownload-3.0-build4.ipa` (asset có hậu tố build, khác mẫu v2.0.8 cũ), commit `0a87f262`. Đã kiểm chứng: raw main + link tải 302 về đúng asset.
+
+### 8. Build 3.0 build 5 — LÀM LẠI HIỆU ỨNG THEO NGUYÊN TẮC THAY THẾ (KHÔNG GỘP LỚP)
+  (Anh chốt 4/12 20:27–20:29: các bản build vừa thêm hiệu ứng đều sai —
+  gộp lớp trang trí lên trên cho vui thay vì thay thế. Làm lại 3 app theo
+  nguyên tắc thay thế.)
+  - (a) GỠ HẲN banner Siri khỏi mục Giới thiệu (Cài đặt chính):
+    xoá `SiriWaveBanner()` ở `SettingView.swift` + xoá luôn struct
+    `SiriWaveBanner` trong `Extension/Siri/SiriMetalView.swift` (không còn
+    chỗ nào dùng). Không có nút đổi chế độ Wave/Fluid Dots nào trong app
+    này (banner build 4 cố định Wave) nên không có nút nào để gỡ thêm.
+    Giữ lại dòng credit chữ trong About ("Hiệu ứng Siri của Will Suo
+    (MIT).") + link Siri27SiriAnimation (ghi công MIT, app phân phối
+    công khai) + LICENSES.md.
+  - (b) Sóng Siri THAY THẾ nền thanh tiến độ tải ở tab Lượt tải:
+    `SimpleProgress` (dùng duy nhất ở `PackageManifestRow` trong
+    `DownloadView.swift:72`) thêm tham số `isActive` — chỉ khi lượt tải
+    đang chạy (`manifest.state.status == .downloading`) thì thanh 4pt cũ
+    (nền xám + vệt accent) được THAY HẲN bằng thanh 28pt nền sóng Wave
+    (`SiriMetalView(mode: .wave)`, nền gradient tĩnh dự phòng khi Metal
+    không có); phần chưa tải xong phủ mờ đen 0.55 từ mép phải nên tiến độ
+    vẫn đọc được; số % in trắng đậm có bóng mờ trên nền sóng. Khi không
+    tải (chờ/tạm dừng/xong/lỗi) giữ nguyên thanh tĩnh 4pt cũ — không thêm
+    lớp trang trí nào. macOS: sóng không có (SiriMetalView chỉ iOS) nên
+    luôn dùng thanh tĩnh cũ.
+  - (c) Giữ nguyên: 3 nút BorderBeam `.circle` (SignSourcesView:51,
+    SignAppleID:1146, SignCertificatesView:70), helper `nvdGlass`, tab bar
+    kính, mọi chức năng khác. KHÔNG cập nhật altstore-source.json đợt này.
+  - Version: 3.0 build 5 (`CURRENT_PROJECT_VERSION` 4 → 5, chỉ trong
+    `Configuration/Version.xcconfig`; `MARKETING_VERSION` giữ 3.0).
+  - (Kết quả CI/IPA/Release ghi tiếp sau khi chạy xong.)

@@ -319,11 +319,6 @@ struct SettingView: View {
                     }
                 }
                 .padding(.vertical, 6)
-                // Hiệu ứng Siri iOS 27 (3.0 build 4): banner trang nhã
-                // ngay dưới logo ở mục Giới thiệu.
-                #if os(iOS)
-                SiriWaveBanner()
-                #endif
                 VStack(alignment: .leading, spacing: 8) {
                     Text("1. Đăng nhập tài khoản Apple ID ở tab Tài khoản.")
                     Text("2. Thêm lượt tải theo tên app hoặc Bundle ID ở tab Lượt tải.")

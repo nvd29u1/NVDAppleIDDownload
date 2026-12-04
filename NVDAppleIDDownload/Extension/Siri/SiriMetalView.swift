@@ -37,6 +37,10 @@ enum SiriAnimationMode: String, CaseIterable, Identifiable {
     }
 }
 
+/// Sóng Siri (Wave) chỉ dùng làm NỀN THAY THẾ cho thanh tiến độ tải
+/// đang chạy (SimpleProgress, tab Lượt tải) — không còn banner trang
+/// trí nào dùng view này (3.0 build 5: gỡ SiriWaveBanner khỏi mục
+/// Giới thiệu theo nguyên tắc thay thế, không gộp lớp).
 struct SiriMetalView: UIViewRepresentable {
     var mode: SiriAnimationMode
 
@@ -170,27 +174,4 @@ final class SiriRenderer: NSObject, MTKViewDelegate {
     }
 }
 
-/// Banner hiệu ứng Siri dùng ở mục Giới thiệu (Cài đặt chính).
-/// Chế độ Wave mặc định, trang nhã; nếu Metal không có thì hiện dải
-/// màu tĩnh thay cho animation, không bao giờ văng app.
-struct SiriWaveBanner: View {
-    var body: some View {
-        ZStack {
-            LinearGradient(
-                colors: [
-                    Color(red: 0.10, green: 0.25, blue: 0.55),
-                    Color(red: 0.45, green: 0.20, blue: 0.60),
-                    Color(red: 0.85, green: 0.30, blue: 0.45),
-                ],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-            SiriMetalView(mode: .wave)
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: 110)
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .accessibilityLabel("Siri wave animation")
-    }
-}
 #endif

@@ -69,7 +69,7 @@ private struct PackageManifestRow: View {
         NavigationLink(value: manifest) {
             VStack(spacing: 8) {
                 ArchivePreviewView(archive: manifest.package)
-                SimpleProgress(progress: manifest.state.percent)
+                SimpleProgress(progress: manifest.state.percent, isActive: manifest.state.status == .downloading)
                     .animation(.interactiveSpring, value: manifest.state.percent)
                 HStack {
                     Text(manifest.hint)
