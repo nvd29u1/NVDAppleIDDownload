@@ -2423,3 +2423,89 @@ Mỗi lần có bản IPA mới: tự động đẩy mã nguồn mới + cập n
     UDID có tự trả về app và hiện trong ô UDID không (lưu ý: máy phải cài +
     tin cậy chứng chỉ LocalCA trước, xem mục Cài đặt → Thiết lập trình cài
     đặt cục bộ).
+
+### 10. Build 3.0 build 7 — PORT APP GROUPS ENTITLEMENTS TỪ SAYOSIGN 1.3.1
+  (Anh chốt port 23:49 4/12; build 7 bị chặn lúc 00:36 5/12 bởi kiểm tra
+  execution-risk khi đọc AGENTS.md repo, anh đồng ý bằng lời 07:06 5/12
+  "Đồng ý, làm tiếp build 7" thì làm lại từ đầu — tiền lệ build 31 1506.)
+  - Phạm vi port: CHỈ phần App Groups của SayoSign 1.3.1 (commit b152538
+    "Add App Group entitlements support across signing, UI, and CLI", PR #4
+    của abdulmajeedG; 1.3.1 bump 9aa7e6e chỉ đổi version). V1.2.0 → 1.3.1
+    còn chứa cả redesign UI lớn (PR #2: Ink & Ribbon, Liquid Glass, 12 ngôn
+    ngữ, RTL) + đổi Container — KHÔNG gộp, chỉ port đúng commit App Groups.
+    CLI (`cli/main.c`, cờ `-g`) KHÔNG port (app không kèm CLI); test
+    upstream (`AppGroupTests.swift`, UITests) KHÔNG port (app không có
+    test target) — thay bằng test model tay bằng swiftc (pass hết, xem dưới).
+  - C (port nguyên commit, file local trùng đúng V1.2.0 nên `git apply`
+    sạch): `core/include/sayo.h` thêm `app_groups` / `app_group_count` /
+    `manage_app_groups` vào `sayo_sign_options`; `core/src/sign.c` (+323):
+    validate + merge nhóm (profile là nguồn duy nhất cho phép; nhóm ở
+    extra entitlements hay gõ tay cũng phải có trong profile), `bundle_ents`
+    mới (app chính dùng root_ents; extension lồng nhau đọc
+    embedded.mobileprovision của riêng nó, kiểm tra team/chứng chỉ/bundle ID,
+    KHÔNG copy nhóm của app chính), `copy_provision` chỉ ghi đè profile ở
+    app chính (trước đây ghi đè cả extension). Blob C sau port trùng đúng
+    upstream 1.3.1 (sayo.h 88968804, sign.c f6bdea92).
+  - Swift: file mới `Interface/Sign/AppGroups.swift` (model
+    `AppGroupsModel`/`AppGroupEntry`/`AppGroupAddIssue`, port nguyên, chỉ
+    thêm comment nguồn + `#if os(iOS)`); `SignCore.swift`:
+    `ProfileDetails.appGroups: [String]? = nil` (optional nên chứng chỉ cũ
+    vẫn decode được) + `authorizedAppGroups`, `profileDetails` đọc
+    `com.apple.security.application-groups` từ Entitlements của profile,
+    `SignOptions.appGroups` + `manageAppGroups`, `signApp` marshal
+    groupPtrs sang C; `SignAppState.authorizedAppGroups(for:)` (đọc từ
+    profile đã lưu, chứng chỉ cũ thì đọc lại file profile);
+    `SignView` thêm mục "App Groups" sau mục App (kiểu Form của app, không
+    dùng Theme/SayoType của upstream; không có Haptics trong app nên bỏ):
+    reload khi mở màn + đổi chứng chỉ, toggle/bỏ chọn, xoá, gõ tay + kiểm
+    tra, nút Ký mờ đi khi còn nhóm chưa được phép, `sign()` chặn + truyền
+    `opts.appGroups`/`manageAppGroups`; `SignCertificatesView` hiện danh
+    sách nhóm trên thẻ chứng chỉ (mở rộng). Chuỗi mới 12 key trong
+    `Localizable.xcstrings` (581 → 593, en + vi, đúng trong dict "strings"
+    — đã kiểm tra bằng script, rút kinh nghiệm sự cố build 6), dịch tiếng
+    Việt trung tính ("Nhóm ứng dụng"). README (VI + EN) thêm 1 dòng App
+    Groups ở mục Ký IPA. Credit SayoSign GPL-3.0 đã có sẵn, không đổi.
+  - Hành vi khi không dùng App Groups: `appGroups` mặc định rỗng,
+    `manageAppGroups` false → C giữ nguyên nhóm trong profile như trước
+    (đường ký cũ, kể cả SignSelfTest, không đổi).
+  - Version: 3.0 build 7 (`CURRENT_PROJECT_VERSION` 6 → 7, chỉ trong
+    `Configuration/Version.xcconfig`; `MARKETING_VERSION` giữ 3.0).
+  - Kiểm chứng trước push: model `AppGroupsModel` chạy bằng swiftc với stub
+    L() — 14 assert pass (dedup, toggle, duplicate, invalid format, nhóm
+    chưa cho phép không vào `requested`, xoá, thêm lại sau khi xoá, biên
+    validation); `swiftc -parse` pass 5 file Swift đã sửa; patch C
+    `git apply --check` sạch.
+  - Đẩy: remote `a1275851` (push qua Git Data API, không git-push; 25 file,
+    base `ba8e49ba`). CI "Build App" run 47452762399 `success` cả 2 job
+    (~28 phút).
+  - Artifact iOS 52.906.340 byte — tải bằng redirect-capture. Ký ad-hoc
+    bằng zsign `-a -z 9` (/tmp còn 512M).
+  - IPA `deliver/NVDAppleIDDownload.ipa` (53.452.758 byte, SHA256
+    `8ede4e2844714a6ddbda41b0f46e9718f07ba3790c8a5d616e16f439d6e11c49`):
+    kiểm chứng 3.0 build 7, bundle `com.NVD.appleiddownload`, min iOS 16.0,
+    iPhone+iPad, 0 file .part, zip nguyên vẹn, superblob hợp lệ (slot 0+2,
+    như build 6), framework CydiaSubstrate đã embed, `default.metallib` có
+    đủ `siriWaveFragment` + `siriFluidDotsFragment` + `borderBeam`, binary
+    có `SiriWaveBanner` (0 hit), `SiriMetalView` (44), `nvdGlass` (184),
+    `com.apple.security.application-groups` (1), `App Groups` (6),
+    `group.com.example.shared` (2), vi.lproj 592 key đủ 12 key mới với
+    đúng câu tiếng Việt. Build 6 giữ lại ở
+    `deliver/NVDAppleIDDownload-3.0-build6-backup.ipa` (SHA256 `3864b96d…`
+    khớp bản đã giao, kiểm chứng trước khi sao lưu).
+  - Release v3.0.7 (tag v3.0.7 → a1275851, id 469892904):
+    https://github.com/nvd29u1/NVDAppleIDDownload/releases/tag/v3.0.7 —
+    đủ 3 asset đúng giới hạn 3 bản: build7 (53.452.758 B, id 834621825),
+    build6 (53.411.561 B, id 834622779), build5 (53.404.084 B,
+    id 834623377). Asset build 4 đã gỡ khỏi Release v3.0.6 (chỉ còn
+    build5 + build6 ở đó).
+  - ĐÃ CẬP NHẬT `altstore-source.json` lên v3.0.7 — version 3.0,
+    versionDate 2026-12-05T00:44:09Z, downloadURL
+    `.../releases/download/v3.0.7/NVDAppleIDDownload-3.0-build7.ipa`.
+    (Kiểm chứng raw main + link tải 302 ở bước sau.)
+  - Chưa kiểm chứng trên iPhone thật — cần anh test: (1) ký 1 IPA bằng
+    chứng chỉ .p12 có App Groups trong profile: mục App Groups ở màn Ký
+    có liệt kê đúng nhóm không, bỏ chọn 1 nhóm rồi ký có được không, gõ
+    tay 1 nhóm không có trong profile có bị chặn không; (2) ký IPA có
+    extension lồng nhau: extension có giữ đúng profile/nhóm của nó không;
+    (3) các luồng ký cũ (không có App Groups, Apple ID, tweak, extra
+    entitlements) có còn nguyên không.
