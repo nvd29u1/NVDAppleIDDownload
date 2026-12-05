@@ -2501,7 +2501,9 @@ Mỗi lần có bản IPA mới: tự động đẩy mã nguồn mới + cập n
   - ĐÃ CẬP NHẬT `altstore-source.json` lên v3.0.7 — version 3.0,
     versionDate 2026-12-05T00:44:09Z, downloadURL
     `.../releases/download/v3.0.7/NVDAppleIDDownload-3.0-build7.ipa`.
-    (Kiểm chứng raw main + link tải 302 ở bước sau.)
+    Đã kiểm chứng: raw main hiện đúng versionDate
+    2026-12-05T00:44:09Z + downloadURL build 7; link tải trả HTTP 302 về
+    đúng asset `NVDAppleIDDownload-3.0-build7.ipa`.
   - Chưa kiểm chứng trên iPhone thật — cần anh test: (1) ký 1 IPA bằng
     chứng chỉ .p12 có App Groups trong profile: mục App Groups ở màn Ký
     có liệt kê đúng nhóm không, bỏ chọn 1 nhóm rồi ký có được không, gõ
