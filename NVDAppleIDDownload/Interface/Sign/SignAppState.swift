@@ -376,6 +376,16 @@ final class SignAppState: ObservableObject {
         save()
     }
 
+    /// App Groups for the UI. Newly imported profiles carry them in the saved
+    /// ProfileDetails; older certificates are migrated by reading the profile file.
+    /// Port SayoSign 1.3.1 (b152538).
+    func authorizedAppGroups(for c: StoredCertificate) -> [String] {
+        if c.profile.appGroups != nil { return c.profile.authorizedAppGroups }
+        guard !c.fromAppleID, let files = certificateFiles(c),
+              let details = SayoCore.profileDetails(files.profile) else { return [] }
+        return details.authorizedAppGroups
+    }
+
     func certificateFiles(_ c: StoredCertificate) -> (p12: Data, profile: Data, password: String)? {
         let dir = SignPaths.certificates.appendingPathComponent(c.id.uuidString)
         guard let p = try? Data(contentsOf: dir.appendingPathComponent(c.p12File)),

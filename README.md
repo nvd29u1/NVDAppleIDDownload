@@ -22,7 +22,7 @@
 - **Tìm kiếm:** tìm app trên App Store, xem giá, dung lượng, lịch sử phiên bản; chọn phiên bản cũ để tải khi Apple còn cho.
 - **Đã mua:** đồng bộ danh sách app đã mua của tài khoản, gồm cả lịch sử mua đầy đủ; nhập app miễn phí vào Đã mua (chỉ đúng vùng của tài khoản).
 - **Lượt tải:** hàng đợi tải tối đa 3 file cùng lúc, tải nền, tải xong tự cài đặt (tuỳ chọn); xuất file IPA đã tải qua Share Sheet để lưu vào Tệp hoặc gửi qua AirDrop; xem nội dung file IPA; chia sẻ IPA qua Wi-Fi cho máy tính cùng mạng.
-- **Ký IPA:** ký file IPA bằng chứng chỉ `.p12` + `.mobileprovision`, hoặc đăng nhập Apple ID để ký; cài trực tiếp trên máy.
+- **Ký IPA:** ký file IPA bằng chứng chỉ `.p12` + `.mobileprovision`, hoặc đăng nhập Apple ID để ký; hỗ trợ App Groups (chỉ nhóm ứng dụng được hồ sơ cấp phép cho phép); cài trực tiếp trên máy.
 - **Đang theo dõi:** theo dõi app, xem giá hiện tại và lịch sử giá; so giá app ở các vùng đã chọn.
 - **Tài khoản:** đăng nhập nhiều Apple ID, mỗi tài khoản giữ đúng vùng của nó; màn chi tiết app tự chọn tài khoản đúng vùng.
 - **Cài đặt:** khoá app bằng Face ID / Touch ID / mật khẩu; chọn máy chủ Anisette; chọn máy chủ manifest để cài app (mặc định `nvd-manifest`); xem nhật ký app.
@@ -69,7 +69,7 @@ App trộn code từ nhiều nguồn mở, mỗi phần giữ giấy phép gốc
 - **Search:** search the App Store, see price, size and version history; download an older version when Apple still serves it.
 - **Purchased:** sync the account's purchased apps, including full purchase history; add a free app to Purchased (only in the account's own region).
 - **Downloads:** queue of up to 3 simultaneous downloads, background downloads, optional auto-install when a download finishes; export a downloaded IPA via Share Sheet to save to Files or send via AirDrop; browse IPA contents; share IPAs over Wi-Fi to a computer on the same network.
-- **Sign IPA:** sign an IPA with your `.p12` certificate + `.mobileprovision`, or sign in with an Apple ID to sign; install directly on the device.
+- **Sign IPA:** sign an IPA with your `.p12` certificate + `.mobileprovision`, or sign in with an Apple ID to sign; supports App Groups (only groups authorized by the provisioning profile); install directly on the device.
 - **Watchlist:** follow apps, see the current price and price history; compare an app's price across selected regions.
 - **Accounts:** sign in with multiple Apple IDs, each keeping its own region; the app detail screen auto-selects the account matching the app's region.
 - **Settings:** lock the app with Face ID / Touch ID / passcode; choose an Anisette server; choose a manifest server for installing apps (default `nvd-manifest`); view the app log.

@@ -144,6 +144,16 @@ struct CertificateCard: View {
                         Text(cert.profile.entitlementKeys.map { $0.replacingOccurrences(of: "com.apple.developer.", with: "") }.joined(separator: " · "))
                             .font(.caption2).foregroundColor(.secondary)
                     }
+                    // App Groups (port SayoSign 1.3.1, b152538): nhóm được
+                    // hồ sơ cấp phép cho phép, đọc từ profile đã lưu.
+                    if !state.authorizedAppGroups(for: cert).isEmpty {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(L("App Groups")).font(.caption.weight(.semibold)).foregroundColor(.secondary)
+                            ForEach(state.authorizedAppGroups(for: cert), id: \.self) { group in
+                                Text(group).font(.caption2.monospaced()).foregroundColor(.secondary).textSelection(.enabled)
+                            }
+                        }
+                    }
                     if cert.fromAppleID {
                         Button { manage = true } label: { Label(L("Manage Apple ID account"), systemImage: "person.badge.key") }
                             .buttonStyle(SmallButtonStyle(filled: false))

@@ -10617,6 +10617,198 @@
           }
         }
       }
+    },
+    "App Groups": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Groups"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhóm ứng dụng"
+          }
+        }
+      }
+    },
+    "Shared containers authorized by the selected provisioning profile.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared containers authorized by the selected provisioning profile."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vùng chứa dùng chung được cho phép bởi hồ sơ cấp phép đã chọn."
+          }
+        }
+      }
+    },
+    "Authorized by profile": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Authorized by profile"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Được hồ sơ cho phép"
+          }
+        }
+      }
+    },
+    "Not authorized": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not authorized"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa được cho phép"
+          }
+        }
+      }
+    },
+    "No App Groups in this profile.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No App Groups in this profile."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hồ sơ này không có nhóm ứng dụng nào."
+          }
+        }
+      }
+    },
+    "Select a certificate to manage App Groups.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select a certificate to manage App Groups."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn một chứng chỉ để quản lý nhóm ứng dụng."
+          }
+        }
+      }
+    },
+    "Apple ID profiles are created during signing. App Groups are validated automatically.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple ID profiles are created during signing. App Groups are validated automatically."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hồ sơ Apple ID được tạo trong lúc ký. Nhóm ứng dụng được kiểm tra tự động."
+          }
+        }
+      }
+    },
+    "Invalid App Group identifier. Use the form group.com.example.shared.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid App Group identifier. Use the form group.com.example.shared."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mã nhóm ứng dụng không hợp lệ. Dùng dạng group.com.example.shared."
+          }
+        }
+      }
+    },
+    "This App Group has already been added.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This App Group has already been added."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhóm ứng dụng này đã được thêm."
+          }
+        }
+      }
+    },
+    "This App Group is not authorized by the selected provisioning profile.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This App Group is not authorized by the selected provisioning profile."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhóm ứng dụng này không được hồ sơ cấp phép đã chọn cho phép."
+          }
+        }
+      }
+    },
+    "Remove unauthorized App Groups before signing.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove unauthorized App Groups before signing."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xoá các nhóm ứng dụng chưa được cho phép trước khi ký."
+          }
+        }
+      }
+    },
+    "No App Groups selected.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No App Groups selected."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa chọn nhóm ứng dụng nào."
+          }
+        }
+      }
     }
   },
   "version": "1.1"

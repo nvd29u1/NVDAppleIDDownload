@@ -17,6 +17,10 @@ struct SignView: View {
     @State private var iconImage: UIImage?
     @State private var tweaks: [URL] = []
     @State private var entitlements: URL?
+    @State private var appGroups = AppGroupsModel(authorized: [])
+    @State private var appGroupsManaged = false
+    @State private var newAppGroup = ""
+    @State private var appGroupIssue: AppGroupAddIssue?
     @State private var removePlugins = false
     @State private var removeWatch = true
     @State private var removeSchemes = false
@@ -107,6 +111,77 @@ struct SignView: View {
                         .disabled(forcedBundle != nil)
                     LabeledField(title: L("Version"), text: $version, placeholder: app.version)
                     LabeledField(title: L("Minimum iOS"), text: $minIOS, placeholder: app.minOS)
+                }
+
+                Section(header: Text(L("App Groups")), footer: Text(L("Shared containers authorized by the selected provisioning profile."))) {
+                    if cert == nil {
+                        Text(L("Select a certificate to manage App Groups.")).font(.caption).foregroundColor(.secondary)
+                    } else if cert?.fromAppleID == true {
+                        Text(L("Apple ID profiles are created during signing. App Groups are validated automatically.")).font(.caption).foregroundColor(.secondary)
+                    } else {
+                        if appGroups.entries.isEmpty {
+                            Text(appGroupsManaged ? L("No App Groups selected.") : L("No App Groups in this profile.")).font(.caption).foregroundColor(.secondary)
+                        } else {
+                            ForEach(appGroups.entries) { entry in
+                                HStack(spacing: 10) {
+                                    Button {
+                                        appGroups.toggle(entry.identifier)
+                                        appGroupIssue = nil
+                                    } label: {
+                                        HStack(spacing: 10) {
+                                            Image(systemName: entry.authorized
+                                                  ? (entry.selected ? "checkmark.circle.fill" : "circle")
+                                                  : "exclamationmark.triangle.fill")
+                                                .font(.system(size: 17, weight: .semibold))
+                                                .foregroundColor(entry.authorized
+                                                                 ? (entry.selected ? SignTheme.rose : .secondary)
+                                                                 : .red)
+                                            VStack(alignment: .leading, spacing: 2) {
+                                                Text(entry.identifier)
+                                                    .font(.system(size: 12, weight: .medium, design: .monospaced))
+                                                    .lineLimit(1)
+                                                    .minimumScaleFactor(0.72)
+                                                Text(entry.authorized ? L("Authorized by profile") : L("Not authorized"))
+                                                    .font(.caption2)
+                                                    .foregroundColor(entry.authorized ? .secondary : .red)
+                                            }
+                                            Spacer(minLength: 0)
+                                        }
+                                        .contentShape(Rectangle())
+                                    }
+                                    .buttonStyle(.plain)
+                                    .disabled(!entry.authorized)
+                                    Button {
+                                        appGroups.remove(entry.identifier)
+                                        appGroupIssue = nil
+                                    } label: {
+                                        Image(systemName: "trash")
+                                            .font(.system(size: 12, weight: .semibold))
+                                            .foregroundColor(.secondary)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                        HStack(spacing: 8) {
+                            TextField("group.com.example.shared", text: $newAppGroup)
+                                .font(.system(size: 12, weight: .medium, design: .monospaced))
+                                .textInputAutocapitalization(.never)
+                                .disableAutocorrection(true)
+                                .submitLabel(.done)
+                                .onSubmit { addAppGroup() }
+                            Button(L("Add")) { addAppGroup() }
+                                .buttonStyle(SmallButtonStyle(filled: false))
+                                .nvdBorderBeam(shape: .rounded(9))
+                                .disabled(newAppGroup.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        }
+                        if let issue = appGroupIssue {
+                            Text(issue.message).font(.caption2).foregroundColor(issue == .unauthorized ? .red : .orange)
+                        }
+                        if appGroups.hasUnauthorized {
+                            Text(L("Remove unauthorized App Groups before signing.")).font(.caption2).foregroundColor(.red)
+                        }
+                    }
                 }
 
                 Section(header: Text(L("Tweaks")), footer: Text(L("Supports .dylib, .deb and .framework. Substrate, ElleKit and libhooker tweaks are wired to SayoHook automatically."))) {
@@ -217,7 +292,7 @@ struct SignView: View {
                         }
                         .buttonStyle(PrimaryButtonStyle())
                         .nvdBorderBeam(shape: .rounded(13))
-                        .disabled(signing || cert == nil)
+                        .disabled(signing || cert == nil || appGroups.hasUnauthorized)
                         .listRowBackground(Color.clear)
                     }
                 }
@@ -231,9 +306,37 @@ struct SignView: View {
             .onAppear {
                 removePlugins = state.settings.autoRemovePlugins
                 removeWatch = state.settings.removeWatchApps
+                reloadAppGroups()
             }
+            .onChange(of: cert?.id) { _ in reloadAppGroups() }
         }
         .interactiveDismissDisabled(signing)
+    }
+
+    // MARK: - App Groups (port SayoSign 1.3.1, b152538)
+
+    private func reloadAppGroups() {
+        appGroupIssue = nil
+        newAppGroup = ""
+        guard let c = cert else {
+            appGroups = AppGroupsModel(authorized: [])
+            appGroupsManaged = false
+            return
+        }
+        let authorized = state.authorizedAppGroups(for: c)
+        appGroups = AppGroupsModel(authorized: authorized)
+        // If the profile has groups, the editor explicitly manages the final
+        // list even when every detected row is later removed.
+        appGroupsManaged = !authorized.isEmpty
+    }
+
+    private func addAppGroup() {
+        let issue = appGroups.add(newAppGroup)
+        if issue != .invalidFormat && issue != .duplicate {
+            appGroupsManaged = true
+        }
+        appGroupIssue = issue
+        newAppGroup = ""
     }
 
     /// The kind travels with the request, so the result is filed correctly.
@@ -299,6 +402,10 @@ struct SignView: View {
 
     func sign() async {
         guard let c = cert else { error = L("Choose a certificate"); return }
+        guard !appGroups.hasUnauthorized else {
+            error = L("Remove unauthorized App Groups before signing.")
+            return
+        }
         error = nil
         signing = true
         progress = 0
@@ -309,6 +416,8 @@ struct SignView: View {
         // An explicit .p12 profile would otherwise rename every app to the profile's ID.
         if opts.bundleID.isEmpty && keepOwnID && explicitBundle != nil { opts.bundleID = app.bundleID }
         opts.displayName = name.trimmingCharacters(in: .whitespaces)
+        opts.appGroups = appGroups.requested
+        opts.manageAppGroups = appGroupsManaged
         opts.shortVersion = version.trimmingCharacters(in: .whitespaces)
         opts.minIOS = minIOS.trimmingCharacters(in: .whitespaces)
         opts.iconPNG = iconURL

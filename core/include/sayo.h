@@ -48,6 +48,13 @@ typedef struct {
     const char *short_version;
     const char *icon_png_path;
     const char *entitlements_xml_path;
+    /* App Groups requested for the main application. When manage_app_groups
+     * is non-zero the profile's list is replaced by this list; otherwise the
+     * profile's list is preserved and these entries are appended. Each entry
+     * must still be authorized by the provisioning profile. */
+    const char **app_groups;
+    size_t app_group_count;
+    int manage_app_groups;
     const char **inject_paths;
     size_t inject_count;
     const char *hook_framework_path;

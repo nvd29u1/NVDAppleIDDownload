@@ -1,4 +1,5 @@
 #include "internal.h"
+#include <ctype.h>
 #include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -27,9 +28,11 @@ static const char *SUBSTRATE_PATHS[] = {
 };
 
 #define HOOK_LOAD "@rpath/CydiaSubstrate.framework/CydiaSubstrate"
+#define APP_GROUPS_KEY "com.apple.security.application-groups"
 
 typedef struct {
-    pl_node *ents;
+    pl_node *root_ents;
+    pl_node *extra_ents;
     const char *team;
     const sayo_identity *id;
     sayo_progress_fn progress;
@@ -128,19 +131,244 @@ static void hash_file(const char *path, uint8_t out[32], bool *ok) {
     *ok = true;
 }
 
-static pl_node *bundle_ents(sctx *c, const char *bundle_id) {
-    pl_node *e = pl_clone(c->ents);
+static bool valid_app_group_id(const char *s) {
+    if (!s) return false;
+    size_t n = strlen(s);
+    if (n <= 6 || n > 255) return false;
+    if (strncmp(s, "group.", 6) || s[6] == '.') return false;
+    if (s[n - 1] == '.' || strstr(s, "..")) return false;
+    for (const char *p = s; *p; p++) {
+        unsigned char c = (unsigned char)*p;
+        if (!isalnum(c) && c != '.' && c != '-' && c != '_') return false;
+    }
+    return true;
+}
+
+static bool app_group_array_has(const pl_node *arr, const char *group) {
+    if (!arr || arr->type != PL_ARRAY || !group) return false;
+    for (size_t i = 0; i < arr->count; i++) {
+        pl_node *it = arr->items[i];
+        if (it && it->type == PL_STRING && it->str && !strcmp(it->str, group)) return true;
+    }
+    return false;
+}
+
+static int app_group_append_unique(pl_node *arr, const char *group) {
+    if (app_group_array_has(arr, group)) return 0;
+    pl_node *n = pl_new_str(group);
+    if (!n) { sayo_set_error("out of memory"); return -1; }
+    if (pl_push(arr, n)) { pl_free(n); sayo_set_error("out of memory"); return -1; }
+    return 0;
+}
+
+static int validate_group_array(const pl_node *arr, const char *label) {
+    if (!arr) return 0;
+    if (arr->type != PL_ARRAY) {
+        sayo_set_error("App Groups entitlement in the provisioning profile for %s is malformed", label);
+        return -1;
+    }
+    for (size_t i = 0; i < arr->count; i++) {
+        pl_node *it = arr->items[i];
+        if (!it || it->type != PL_STRING || !it->str || !*it->str) {
+            sayo_set_error("App Groups entitlement in the provisioning profile for %s is malformed", label);
+            return -1;
+        }
+    }
+    return 0;
+}
+
+static int authorize_app_group(const pl_node *profile_ents, const char *group, const char *label) {
+    if (!valid_app_group_id(group)) {
+        sayo_set_error("Invalid App Group identifier: %s", group ? group : "");
+        return -1;
+    }
+    pl_node *arr = pl_get(profile_ents, APP_GROUPS_KEY);
+    if (arr && arr->type != PL_ARRAY) {
+        sayo_set_error("App Groups entitlement in the provisioning profile for %s is malformed", label);
+        return -1;
+    }
+    if (!app_group_array_has(arr, group)) {
+        sayo_set_error("App Group %s is not authorized by the provisioning profile for %s", group, label);
+        return -1;
+    }
+    return 0;
+}
+
+static void merge_extra_entitlements(pl_node *dst, const pl_node *extra, bool include_app_groups) {
+    if (!dst || dst->type != PL_DICT || !extra || extra->type != PL_DICT) return;
+    for (size_t i = 0; i < extra->count; i++) {
+        pl_node *it = extra->items[i];
+        if (!it || !it->key) continue;
+        if (!include_app_groups && !strcmp(it->key, APP_GROUPS_KEY)) continue;
+        pl_set(dst, it->key, pl_clone(it));
+    }
+}
+
+/// Builds the App Groups array for the main application. The profile is the
+/// only source of authorization: values from the extra entitlements file and
+/// manual selections are accepted only when the profile lists them too.
+static int build_root_app_groups(pl_node *ents, const pl_node *profile_ents, const pl_node *extra,
+                                 const char **requested, size_t count, int manage) {
+    pl_node *final = pl_new(PL_ARRAY);
+    if (!final) { sayo_set_error("out of memory"); return -1; }
+    int rc = 0;
+    if (!manage) {
+        pl_node *profile_groups = pl_get(profile_ents, APP_GROUPS_KEY);
+        if (validate_group_array(profile_groups, "the main application")) rc = -1;
+        if (!rc && profile_groups) {
+            for (size_t i = 0; i < profile_groups->count && !rc; i++)
+                rc = app_group_append_unique(final, profile_groups->items[i]->str);
+        }
+    }
+    for (size_t i = 0; i < count && !rc; i++) {
+        const char *group = requested ? requested[i] : NULL;
+        if (!group || !*group) { sayo_set_error("App Group identifier is empty"); rc = -1; break; }
+        rc = authorize_app_group(profile_ents, group, "the main application");
+        if (!rc) rc = app_group_append_unique(final, group);
+    }
+    if (!rc && extra) {
+        pl_node *extra_groups = pl_get(extra, APP_GROUPS_KEY);
+        if (extra_groups) {
+            if (validate_group_array(extra_groups, "the extra entitlements")) rc = -1;
+            for (size_t i = 0; i < extra_groups->count && !rc; i++) {
+                const char *group = extra_groups->items[i]->str;
+                rc = authorize_app_group(profile_ents, group, "the main application");
+                if (!rc) rc = app_group_append_unique(final, group);
+            }
+        }
+    }
+    if (rc) {
+        pl_free(final);
+        return -1;
+    }
+    if (final->count) {
+        pl_set(ents, APP_GROUPS_KEY, final);
+    } else {
+        pl_free(final);
+        pl_remove(ents, APP_GROUPS_KEY);
+    }
+    return 0;
+}
+
+/// Loads the effective provisioning profile for an embedded bundle. Apple
+/// extensions normally carry their own profile and entitlements; preserving
+/// and validating that file is what keeps the main app's App Groups from being
+/// copied into an extension that is not authorized for them.
+static pl_node *load_nested_profile_ents(sctx *c, const char *dir, const char *bundle_id, bool *ok) {
+    *ok = false;
+    char pp[4096];
+    path_join(pp, sizeof pp, dir, "embedded.mobileprovision");
+    sayo_buf pb, px;
+    sayo_buf_init(&pb);
+    sayo_buf_init(&px);
+    if (sayo_read_file(pp, &pb)) {
+        sayo_set_error("missing embedded provisioning profile for %s", bundle_id);
+        sayo_buf_free(&pb);
+        return NULL;
+    }
+    if (sayo_provision_plist_xml(pb.data, pb.len, &px)) {
+        sayo_buf_free(&pb);
+        sayo_buf_free(&px);
+        return NULL;
+    }
+    sayo_buf_free(&pb);
+    pl_node *prof = pl_parse(px.data, px.len);
+    sayo_buf_free(&px);
+    if (!prof) {
+        sayo_set_error("cannot parse provisioning profile for %s", bundle_id);
+        return NULL;
+    }
+    pl_node *pents = pl_get(prof, "Entitlements");
+    if (!pents || pents->type != PL_DICT) {
+        sayo_set_error("provisioning profile for %s has no entitlements", bundle_id);
+        pl_free(prof);
+        return NULL;
+    }
+    const char *team = NULL;
+    pl_node *teams = pl_get(prof, "TeamIdentifier");
+    if (teams && teams->type == PL_ARRAY && teams->count && teams->items[0]->type == PL_STRING)
+        team = teams->items[0]->str;
+    if (!team || strcmp(team, c->team)) {
+        sayo_set_error("provisioning profile for %s belongs to a different team", bundle_id);
+        pl_free(prof);
+        return NULL;
+    }
+    bool cert_match = false;
+    pl_node *certs = pl_get(prof, "DeveloperCertificates");
+    if (certs && certs->type == PL_ARRAY) {
+        for (size_t i = 0; i < certs->count; i++) {
+            pl_node *it = certs->items[i];
+            if (it && it->type == PL_DATA && it->data && it->data_len == c->id->cert_len &&
+                !memcmp(it->data, c->id->cert_der, it->data_len)) {
+                cert_match = true;
+                break;
+            }
+        }
+    }
+    if (!cert_match) {
+        sayo_set_error("provisioning profile for %s was not made for this certificate", bundle_id);
+        pl_free(prof);
+        return NULL;
+    }
+    const char *profile_appid = pl_get_str(pents, "application-identifier");
+    if (profile_appid && *profile_appid && !strchr(profile_appid, '*')) {
+        const char *dot = strchr(profile_appid, '.');
+        const char *profile_bundle = dot ? dot + 1 : profile_appid;
+        if (strcmp(profile_bundle, bundle_id)) {
+            sayo_set_error("provisioning profile for %s targets %s", bundle_id, profile_bundle);
+            pl_free(prof);
+            return NULL;
+        }
+    }
+    pl_node *base = pl_clone(pents);
+    pl_free(prof);
+    if (!base) {
+        sayo_set_error("out of memory");
+        return NULL;
+    }
+    merge_extra_entitlements(base, c->extra_ents, false);
+    if (validate_group_array(pl_get(base, APP_GROUPS_KEY), bundle_id)) {
+        pl_free(base);
+        return NULL;
+    }
+    *ok = true;
+    return base;
+}
+
+static pl_node *bundle_ents(sctx *c, const char *dir, const char *bundle_id, bool is_root, bool *ok) {
+    *ok = false;
+    pl_node *base = NULL;
+    if (is_root) {
+        base = pl_clone(c->root_ents);
+        if (!base) sayo_set_error("out of memory");
+    } else {
+        base = load_nested_profile_ents(c, dir, bundle_id, ok);
+    }
+    if (!base) return NULL;
+    if (base->type != PL_DICT) {
+        sayo_set_error("entitlements for %s are not a dictionary", bundle_id);
+        pl_free(base);
+        return NULL;
+    }
+
     char appid[512];
-    /* A wildcard profile (TEAM.*) becomes this bundle's ID. An explicit profile keeps its
-     * own application-identifier: iOS checks the signature's entitlements against the
-     * profile, not against CFBundleIdentifier, so apps keep their own bundle IDs. */
-    const char *prof_appid = pl_get_str(c->ents, "application-identifier");
-    if (prof_appid && !strchr(prof_appid, '*')) snprintf(appid, sizeof appid, "%s", prof_appid);
-    else snprintf(appid, sizeof appid, "%s.%s", c->team, bundle_id);
-    pl_set(e, "application-identifier", pl_new_str(appid));
-    pl_node *g = pl_get(e, "com.apple.developer.team-identifier");
-    if (!g) pl_set(e, "com.apple.developer.team-identifier", pl_new_str(c->team));
-    pl_node *kag = pl_get(e, "keychain-access-groups");
+    const char *prof_appid = pl_get_str(base, "application-identifier");
+    if (prof_appid && *prof_appid && !strchr(prof_appid, '*')) {
+        snprintf(appid, sizeof appid, "%s", prof_appid);
+    } else {
+        snprintf(appid, sizeof appid, "%s.%s", c->team, bundle_id);
+    }
+    pl_set(base, "application-identifier", pl_new_str(appid));
+
+    const char *team_ent = pl_get_str(base, "com.apple.developer.team-identifier");
+    if (team_ent && strcmp(team_ent, c->team)) {
+        sayo_set_error("entitlements for %s belong to a different team", bundle_id);
+        pl_free(base);
+        return NULL;
+    }
+    if (!team_ent) pl_set(base, "com.apple.developer.team-identifier", pl_new_str(c->team));
+
+    pl_node *kag = pl_get(base, "keychain-access-groups");
     if (kag && kag->type == PL_ARRAY) {
         for (size_t i = 0; i < kag->count; i++) {
             pl_node *it = kag->items[i];
@@ -150,10 +378,11 @@ static pl_node *bundle_ents(sctx *c, const char *bundle_id) {
             }
         }
     }
-    return e;
+    *ok = true;
+    return base;
 }
 
-static int sign_bundle(sctx *c, const char *dir, bool is_app) {
+static int sign_bundle(sctx *c, const char *dir, bool is_app, bool is_root) {
     char ip[4096];
     path_join(ip, sizeof ip, dir, "Info.plist");
     pl_node *info = pl_parse_file(ip);
@@ -177,7 +406,7 @@ static int sign_bundle(sctx *c, const char *dir, bool is_app) {
         char sub[4096];
         path_join(sub, sizeof sub, dir, bundles.items[i]);
         bool sub_app = ends_with(sub, ".appex") || ends_with(sub, ".app");
-        if (sign_bundle(c, sub, sub_app)) { sl_free(&bundles); sl_free(&machos); return -1; }
+        if (sign_bundle(c, sub, sub_app, false)) { sl_free(&bundles); sl_free(&machos); return -1; }
     }
     for (size_t i = 0; i < machos.count; i++) {
         if (*exe_s && !strcmp(machos.items[i], exe_s)) continue;
@@ -226,7 +455,9 @@ static int sign_bundle(sctx *c, const char *dir, bool is_app) {
     sayo_buf_init(&eder);
     bool gta = false;
     if (is_app) {
-        pl_node *e = bundle_ents(c, bid_s);
+        bool ents_ok = false;
+        pl_node *e = bundle_ents(c, dir, bid_s, is_root, &ents_ok);
+        if (!e || !ents_ok) { sl_free(&bundles); sl_free(&machos); return -1; }
         pl_node *g = pl_get(e, "get-task-allow");
         gta = g && g->type == PL_BOOL && g->i;
         pl_to_xml(e, &exml);
@@ -302,17 +533,17 @@ static void rename_nested(const char *dir, const char *old_main, const char *new
     sl_free(&machos);
 }
 
-static void copy_provision(const char *dir, const uint8_t *prov, size_t len) {
+static void copy_provision(const char *dir, const uint8_t *prov, size_t len, bool overwrite) {
     char p[4096];
     path_join(p, sizeof p, dir, "embedded.mobileprovision");
-    sayo_write_file(p, prov, len);
+    if (overwrite || !is_file(p)) sayo_write_file(p, prov, len);
     strlist bundles = { 0 }, machos = { 0 };
     collect(dir, "", &bundles, &machos);
     for (size_t i = 0; i < bundles.count; i++) {
         if (!ends_with(bundles.items[i], ".appex") && !ends_with(bundles.items[i], ".app")) continue;
         char sub[4096];
         path_join(sub, sizeof sub, dir, bundles.items[i]);
-        copy_provision(sub, prov, len);
+        copy_provision(sub, prov, len, false);
     }
     sl_free(&bundles);
     sl_free(&machos);
@@ -426,21 +657,46 @@ int sayo_sign_app(const char *app, const uint8_t *provision, size_t provision_le
     pl_node *prof = pl_parse(px.data, px.len);
     sayo_buf_free(&px);
     if (!prof) { sayo_set_error("cannot parse provisioning profile"); return -1; }
-    pl_node *ents = pl_clone(pl_get(prof, "Entitlements"));
+
+    pl_node *profile_ents = pl_clone(pl_get(prof, "Entitlements"));
     pl_node *teams = pl_get(prof, "TeamIdentifier");
     char team[64] = "";
     if (teams && teams->type == PL_ARRAY && teams->count && teams->items[0]->type == PL_STRING)
         snprintf(team, sizeof team, "%s", teams->items[0]->str);
     pl_free(prof);
-    if (!ents || !*team) { pl_free(ents); sayo_set_error("profile is missing entitlements or team"); return -1; }
-    if (o->entitlements_xml_path) {
-        pl_node *extra = pl_parse_file(o->entitlements_xml_path);
-        if (extra && extra->type == PL_DICT) {
-            for (size_t i = 0; i < extra->count; i++) pl_set(ents, extra->items[i]->key, pl_clone(extra->items[i]));
-        }
-        pl_free(extra);
+    if (!profile_ents || profile_ents->type != PL_DICT || !*team) {
+        pl_free(profile_ents);
+        sayo_set_error("profile is missing entitlements or team");
+        return -1;
     }
-    const char *appid = pl_get_str(ents, "application-identifier");
+
+    pl_node *extra = NULL;
+    if (o->entitlements_xml_path) {
+        extra = pl_parse_file(o->entitlements_xml_path);
+        if (extra && extra->type != PL_DICT) {
+            pl_free(extra);
+            extra = NULL;
+        }
+    }
+
+    pl_node *root_ents = pl_clone(profile_ents);
+    if (!root_ents) {
+        pl_free(profile_ents);
+        pl_free(extra);
+        sayo_set_error("out of memory");
+        return -1;
+    }
+    merge_extra_entitlements(root_ents, extra, true);
+    if (build_root_app_groups(root_ents, profile_ents, extra,
+                              o->app_groups, o->app_group_count, o->manage_app_groups)) {
+        pl_free(profile_ents);
+        pl_free(root_ents);
+        pl_free(extra);
+        return -1;
+    }
+    pl_free(profile_ents);
+
+    const char *appid = pl_get_str(root_ents, "application-identifier");
     char prof_bid[512] = "";
     bool wildcard = true;
     if (appid) {
@@ -453,7 +709,7 @@ int sayo_sign_app(const char *app, const uint8_t *provision, size_t provision_le
     char ip[4096];
     path_join(ip, sizeof ip, app, "Info.plist");
     pl_node *info = pl_parse_file(ip);
-    if (!info) { pl_free(ents); return -1; }
+    if (!info) { pl_free(root_ents); pl_free(extra); return -1; }
     const char *old = pl_get_str(info, "CFBundleIdentifier");
     char old_bid[512];
     snprintf(old_bid, sizeof old_bid, "%s", old ? old : "");
@@ -490,7 +746,7 @@ int sayo_sign_app(const char *app, const uint8_t *provision, size_t provision_le
     const char *exe = pl_get_str(info, "CFBundleExecutable");
     char exe_path[4096];
     path_join(exe_path, sizeof exe_path, app, exe ? exe : "");
-    if (pl_write_file(info, ip)) { pl_free(info); pl_free(ents); return -1; }
+    if (pl_write_file(info, ip)) { pl_free(info); pl_free(root_ents); pl_free(extra); return -1; }
     pl_free(info);
 
     char pp[4096];
@@ -510,13 +766,14 @@ int sayo_sign_app(const char *app, const uint8_t *provision, size_t provision_le
 
     if (o->inject_count || o->hook_framework_path) {
         if (progress) progress(pctx, 0.25, "inject");
-        if (o->inject_count && inject(app, exe_path, o)) { pl_free(ents); return -1; }
+        if (o->inject_count && inject(app, exe_path, o)) { pl_free(root_ents); pl_free(extra); return -1; }
     }
 
-    copy_provision(app, provision, provision_len);
-    sctx c = { ents, team, id, progress, pctx, 0, count_macho(app) };
-    int rc = sign_bundle(&c, app, true);
-    pl_free(ents);
+    copy_provision(app, provision, provision_len, true);
+    sctx c = { root_ents, extra, team, id, progress, pctx, 0, count_macho(app) };
+    int rc = sign_bundle(&c, app, true, true);
+    pl_free(root_ents);
+    pl_free(extra);
     if (progress && rc == 0) progress(pctx, 0.9, "sign");
     return rc;
 }
